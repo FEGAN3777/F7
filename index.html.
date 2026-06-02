@@ -1,0 +1,942 @@
+<!DOCTYPE html><html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0"><title>Percetakan Pro Lengkap</title><style>
+
+*{
+margin:0;
+padding:0;
+box-sizing:border-box;
+font-family:'Segoe UI',sans-serif;
+}
+
+body{
+background:#f1f5f9;
+padding:20px;
+}
+
+.container{
+max-width:1400px;
+margin:auto;
+background:#fff;
+padding:20px;
+border-radius:15px;
+box-shadow:0 0 15px rgba(0,0,0,.1);
+}
+
+h1{
+text-align:center;
+margin-bottom:20px;
+color:#2563eb;
+}
+
+.dashboard{
+display:grid;
+grid-template-columns:
+repeat(auto-fit,minmax(220px,1fr));
+gap:15px;
+margin-bottom:20px;
+}
+
+.card{
+background:#2563eb;
+color:white;
+padding:15px;
+border-radius:12px;
+text-align:center;
+}
+
+.card h3{
+margin-bottom:10px;
+}
+
+.card p{
+font-size:22px;
+font-weight:bold;
+}
+
+.form-grid{
+display:grid;
+grid-template-columns:
+repeat(auto-fit,minmax(180px,1fr));
+gap:10px;
+margin-bottom:20px;
+}
+
+input,
+select,
+button{
+padding:10px;
+border:1px solid #ccc;
+border-radius:8px;
+}
+
+button{
+background:#2563eb;
+color:white;
+border:none;
+cursor:pointer;
+}
+
+button:hover{
+opacity:.9;
+}
+
+.actions{
+display:flex;
+gap:10px;
+flex-wrap:wrap;
+margin-bottom:15px;
+}
+
+table{
+width:100%;
+border-collapse:collapse;
+}
+
+th,td{
+border:1px solid #ddd;
+padding:8px;
+text-align:center;
+}
+
+th{
+background:#2563eb;
+color:white;
+}
+
+.edit{
+background:#f59e0b;
+}
+
+.delete{
+background:#dc2626;
+}
+
+.pdf{
+background:#16a34a;
+}
+
+.wa{
+background:#22c55e;
+}
+
+.lunas{
+color:green;
+font-weight:bold;
+}
+
+.dp{
+color:orange;
+font-weight:bold;
+}
+
+.hutang{
+color:red;
+font-weight:bold;
+}
+
+@media(max-width:768px){
+
+table{
+display:block;
+overflow-x:auto;
+white-space:nowrap;
+}
+
+}
+
+</style></head><body><div class="container"><h1>
+DATA PERCETAKAN PRO
+</h1><div class="dashboard"><div class="card">
+<h3>Total Omzet</h3>
+<p id="totalOmzet">
+Rp 0
+</p>
+</div><div class="card">
+<h3>Total Cash</h3>
+<p id="totalCash">
+Rp 0
+</p>
+</div><div class="card">
+<h3>Total Piutang</h3>
+<p id="totalPiutang">
+Rp 0
+</p>
+</div><div class="card">
+<h3>Omzet Bulan Ini</h3>
+<p id="omzetBulan">
+Rp 0
+</p>
+</div></div><form id="formPesanan"><div class="form-grid"><input
+type="text"
+id="nama"
+placeholder="Nama Pelanggan"
+required>
+
+<input
+type="text"
+id="wa"
+placeholder="Nomor WhatsApp"
+required>
+
+<select id="jenis">
+<option>Spanduk</option>
+<option>Stiker</option>
+</select><select id="finishing">
+<option>Tidak Bolong</option>
+<option>Bolong</option>
+</select><input
+type="text"
+id="ukuran"
+placeholder="Ukuran">
+
+<input
+type="number"
+id="harga"
+placeholder="Harga">
+
+<select id="pembayaran">
+<option>Lunas</option>
+<option>DP</option>
+<option>Hutang</option>
+</select><input
+type="number"
+id="dp"
+placeholder="Nominal DP">
+
+<input
+type="number"
+id="hutang"
+placeholder="Nominal Hutang">
+
+<select id="cetak">
+<option>Belum Dicetak</option>
+<option>Sudah Dicetak</option>
+</select><button type="submit">
+Simpan Data
+</button></div></form><div class="actions"><input
+type="text"
+id="cari"
+placeholder="Cari Pelanggan..."
+onkeyup="renderData()">
+
+<select
+id="filterBayar"
+onchange="renderData()">
+
+<option value="Semua">
+Semua
+</option><option value="Lunas">
+Lunas
+</option><option value="DP">
+DP
+</option><option value="Hutang">
+Hutang
+</option></select><button onclick="exportCSV()">
+Export Excel
+</button><button onclick="backupJSON()">
+Backup JSON
+</button><input
+type="file"
+id="restoreFile"
+onchange="restoreJSON(event)">
+
+</div><table><thead><tr>
+<th>Tanggal</th>
+<th>Nama</th>
+<th>WhatsApp</th>
+<th>Jenis</th>
+<th>Finishing</th>
+<th>Ukuran</th>
+<th>Harga</th>
+<th>Pembayaran</th>
+<th>Status Cetak</th>
+<th>Aksi</th>
+</tr></thead><tbody id="tabelData"></tbody></table>
+
+<script>
+
+let dataPesanan =
+JSON.parse(
+localStorage.getItem(
+"percetakanPro"
+)
+) || [];
+
+let editIndex = -1;
+
+document
+.getElementById("formPesanan")
+.addEventListener(
+"submit",
+function(e){
+
+e.preventDefault();
+
+let data = {
+
+tanggal:
+new Date()
+.toLocaleString(
+"id-ID"
+),
+
+nama:
+document
+.getElementById(
+"nama"
+).value,
+
+wa:
+document
+.getElementById(
+"wa"
+).value,
+
+jenis:
+document
+.getElementById(
+"jenis"
+).value,
+
+finishing:
+document
+.getElementById(
+"finishing"
+).value,
+
+ukuran:
+document
+.getElementById(
+"ukuran"
+).value,
+
+harga:
+Number(
+document
+.getElementById(
+"harga"
+).value
+),
+
+pembayaran:
+document
+.getElementById(
+"pembayaran"
+).value,
+
+dp:
+Number(
+document
+.getElementById(
+"dp"
+).value || 0
+),
+
+hutang:
+Number(
+document
+.getElementById(
+"hutang"
+).value || 0
+),
+
+cetak:
+document
+.getElementById(
+"cetak"
+).value
+
+};
+
+if(editIndex === -1){
+
+dataPesanan.push(
+data
+);
+
+}else{
+
+data.tanggal =
+dataPesanan[
+editIndex
+].tanggal;
+
+dataPesanan[
+editIndex
+] = data;
+
+editIndex = -1;
+
+}
+
+simpanData();
+
+this.reset();
+
+renderData();
+
+});
+
+function simpanData(){
+
+localStorage.setItem(
+
+"percetakanPro",
+
+JSON.stringify(
+dataPesanan
+)
+
+);
+
+}
+
+function renderData(){
+
+let keyword =
+
+document
+.getElementById(
+"cari"
+)
+.value
+.toLowerCase();
+
+let filter =
+
+document
+.getElementById(
+"filterBayar"
+)
+.value;
+
+let tbody =
+
+document
+.getElementById(
+"tabelData"
+);
+
+tbody.innerHTML = "";
+
+let totalOmzet = 0;
+let totalCash = 0;
+let totalPiutang = 0;
+let omzetBulan = 0;
+
+let bulanIni =
+new Date()
+.getMonth();
+
+let tahunIni =
+new Date()
+.getFullYear();
+
+dataPesanan.forEach(
+(item,index)=>{
+
+if(
+keyword &&
+!JSON.stringify(item)
+.toLowerCase()
+.includes(keyword)
+){
+return;
+}
+
+if(
+filter !== "Semua" &&
+item.pembayaran
+!== filter
+){
+return;
+}
+
+totalOmzet +=
+Number(
+item.harga
+);
+
+if(
+item.pembayaran
+=== "Lunas"
+){
+
+totalCash +=
+Number(
+item.harga
+);
+
+}
+
+if(
+item.pembayaran
+=== "DP"
+){
+
+totalCash +=
+Number(
+item.dp
+);
+
+totalPiutang +=
+(
+Number(
+item.harga
+)
+-
+Number(
+item.dp
+)
+);
+
+}
+
+if(
+item.pembayaran
+=== "Hutang"
+){
+
+totalCash +=
+(
+Number(
+item.harga
+)
+-
+Number(
+item.hutang
+)
+);
+
+totalPiutang +=
+Number(
+item.hutang
+);
+
+}
+
+let statusBayar = "";
+
+if(item.pembayaran === "Lunas"){
+
+statusBayar =
+'<span class="lunas">✓ Lunas</span>';
+
+}
+
+if(item.pembayaran === "DP"){
+
+statusBayar =
+'<span class="dp">DP Rp '+
+Number(item.dp)
+.toLocaleString("id-ID")+
+'</span>';
+
+}
+
+if(item.pembayaran === "Hutang"){
+
+statusBayar =
+'<span class="hutang">- Rp '+
+Number(item.hutang)
+.toLocaleString("id-ID")+
+'</span>';
+
+}
+
+let tanggalItem =
+new Date(item.tanggal);
+
+if(
+tanggalItem.getMonth()
+=== bulanIni &&
+tanggalItem.getFullYear()
+=== tahunIni
+){
+
+omzetBulan +=
+Number(item.harga);
+
+}
+
+tbody.innerHTML += `
+
+<tr><td>${item.tanggal}</td><td>${item.nama}</td><td><a
+href="https://wa.me/${item.wa}"
+target="_blank">
+
+${item.wa}
+
+</a></td><td>${item.jenis}</td><td>${item.finishing}</td><td>${item.ukuran}</td><td>Rp
+${Number(item.harga)
+.toLocaleString("id-ID")}
+
+</td><td>${statusBayar}
+
+</td><td>${item.cetak}
+
+</td><td><button
+class="wa"
+onclick="
+window.open(
+'https://wa.me/${item.wa}'
+)
+">
+
+WA
+
+</button><button
+class="edit"
+onclick="
+editData(${index})
+">
+
+Edit
+
+</button><button
+class="pdf"
+onclick="
+cetakPDF(${index})
+">
+
+PDF
+
+</button><button
+class="delete"
+onclick="
+hapusData(${index})
+">
+
+Hapus
+
+</button></td></tr>`;
+
+});
+
+document
+.getElementById(
+"totalOmzet"
+)
+.innerHTML =
+"Rp " +
+totalOmzet
+.toLocaleString(
+"id-ID"
+);
+
+document
+.getElementById(
+"totalCash"
+)
+.innerHTML =
+"Rp " +
+totalCash
+.toLocaleString(
+"id-ID"
+);
+
+document
+.getElementById(
+"totalPiutang"
+)
+.innerHTML =
+"Rp " +
+totalPiutang
+.toLocaleString(
+"id-ID"
+);
+
+document
+.getElementById(
+"omzetBulan"
+)
+.innerHTML =
+"Rp " +
+omzetBulan
+.toLocaleString(
+"id-ID"
+);
+
+}
+
+function editData(index){
+
+let item =
+dataPesanan[index];
+
+editIndex = index;
+
+document
+.getElementById(
+"nama"
+).value =
+item.nama;
+
+document
+.getElementById(
+"wa"
+).value =
+item.wa;
+
+document
+.getElementById(
+"jenis"
+).value =
+item.jenis;
+
+document
+.getElementById(
+"finishing"
+).value =
+item.finishing;
+
+document
+.getElementById(
+"ukuran"
+).value =
+item.ukuran;
+
+document
+.getElementById(
+"harga"
+).value =
+item.harga;
+
+document
+.getElementById(
+"pembayaran"
+).value =
+item.pembayaran;
+
+document
+.getElementById(
+"dp"
+).value =
+item.dp;
+
+document
+.getElementById(
+"hutang"
+).value =
+item.hutang;
+
+document
+.getElementById(
+"cetak"
+).value =
+item.cetak;
+
+}
+
+function hapusData(index){
+
+if(
+confirm(
+"Hapus data ini?"
+)
+){
+
+dataPesanan.splice(
+index,
+1
+);
+
+simpanData();
+
+renderData();
+
+}
+
+}
+
+function cetakPDF(index){
+
+let item =
+dataPesanan[index];
+
+let win =
+window.open(
+"",
+"",
+"width=800,height=600"
+);
+
+win.document.write(`
+
+<html><head><title>
+Struk Pesanan
+</title><style>
+
+body{
+font-family:Arial;
+padding:20px;
+}
+
+h2{
+text-align:center;
+}
+
+table{
+width:100%;
+border-collapse:collapse;
+}
+
+td{
+padding:8px;
+border:1px solid #ddd;
+}
+
+</style></head><body><h2>
+STRUK PESANAN
+</h2><table><tr>
+<td>Tanggal</td>
+<td>${item.tanggal}</td>
+</tr><tr>
+<td>Nama</td>
+<td>${item.nama}</td>
+</tr><tr>
+<td>WhatsApp</td>
+<td>${item.wa}</td>
+</tr><tr>
+<td>Jenis</td>
+<td>${item.jenis}</td>
+</tr><tr>
+<td>Finishing</td>
+<td>${item.finishing}</td>
+</tr><tr>
+<td>Ukuran</td>
+<td>${item.ukuran}</td>
+</tr><tr>
+<td>Harga</td>
+<td>
+Rp
+${Number(item.harga)
+.toLocaleString("id-ID")}
+</td>
+</tr><tr>
+<td>Pembayaran</td>
+<td>
+${item.pembayaran}
+</td>
+</tr><tr>
+<td>Status Cetak</td>
+<td>
+${item.cetak}
+</td>
+</tr></table></body></html>`);
+
+win.print();
+
+}
+
+function exportCSV(){
+
+let csv =
+"Tanggal,Nama,WA,Jenis,Finishing,Ukuran,Harga,Pembayaran,Cetak\n";
+
+dataPesanan.forEach(
+(item)=>{
+
+csv +=
+
+"${item.tanggal}, ${item.nama}, ${item.wa}, ${item.jenis}, ${item.finishing}, ${item.ukuran}, ${item.harga}, ${item.pembayaran}, ${item.cetak}\n";
+
+});
+
+let blob =
+new Blob(
+[csv],
+{
+type:
+"text/csv"
+}
+);
+
+let link =
+document.createElement(
+"a"
+);
+
+link.href =
+URL.createObjectURL(
+blob
+);
+
+link.download =
+"data_percetakan.csv";
+
+link.click();
+
+}
+
+function backupJSON(){
+
+let blob =
+new Blob(
+
+[
+JSON.stringify(
+dataPesanan
+)
+],
+
+{
+type:
+"application/json"
+}
+
+);
+
+let link =
+document.createElement(
+"a"
+);
+
+link.href =
+URL.createObjectURL(
+blob
+);
+
+link.download =
+"backup_percetakan.json";
+
+link.click();
+
+}
+
+function restoreJSON(event){
+
+let file =
+event.target.files[0];
+
+if(!file)
+return;
+
+let reader =
+new FileReader();
+
+reader.onload =
+function(e){
+
+dataPesanan =
+JSON.parse(
+e.target.result
+);
+
+simpanData();
+
+renderData();
+
+};
+
+reader.readAsText(
+file
+);
+
+}
+
+renderData();
+
+</script></div></body></html>
